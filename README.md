@@ -40,8 +40,10 @@ the app.
 
 ## Quick start
 
+Install the [build prerequisites](#building), then run from the repository root:
+
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release   # downloads deps once
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 
 ./build/minisearch serve                          # http://localhost:8080
@@ -61,6 +63,10 @@ leave the server running and use a second terminal:
 ./build/minisearch search "\"competitive programming\""
 ./build/minisearch search "inverted AND index"
 ```
+
+The CLI crawl writes its index to disk. Restart the running server to see
+those results in the web UI, or start the crawl from the **Crawler** page
+to update the running server directly.
 
 The database and index are runtime data and are not committed to Git. On a
 fresh clone, crawl the sample corpus before searching; `wipe` clears the
@@ -116,8 +122,8 @@ grammar, index file format): [docs/algorithms.md](docs/algorithms.md).
 |---|---|
 | Core engine | C++17, STL, CMake ≥ 3.16 |
 | Networking | libcurl |
-| HTML parsing | Gumbo (vendored at configure time) |
-| JSON | nlohmann/json single header (downloaded at configure time) |
+| HTML parsing | Gumbo (included in the repository) |
+| JSON | nlohmann/json single header (included in the repository) |
 | Storage | SQLite 3 + custom binary posting format |
 | HTTP framework | Crow (header-only, system Boost.Asio) |
 | Front-end | HTML5 / CSS3 / vanilla JavaScript |
@@ -125,11 +131,11 @@ grammar, index file format): [docs/algorithms.md](docs/algorithms.md).
 
 ## Building
 
-Requirements: a C++17 compiler, CMake ≥ 3.16, libcurl, SQLite 3, and
-Boost headers. The release zip additionally ships `vendor/` with the three
-remaining dependencies (gumbo, nlohmann/json, Crow) pre-extracted, so **the
-zip builds fully offline**. A plain git checkout has no `vendor/` and
-downloads those archives once at configure time into `build/deps/`.
+Requirements: a C++17 toolchain (C and C++ compilers), CMake ≥ 3.16,
+and development packages for libcurl, SQLite 3, and Boost (≥ 1.70).
+The repository already includes Gumbo, nlohmann/json, and Crow in
+`vendor/`. Once the system dependencies are installed, the CMake build
+does not need to download anything.
 
 ```bash
 sudo apt install build-essential cmake libcurl4-openssl-dev \
@@ -137,13 +143,6 @@ sudo apt install build-essential cmake libcurl4-openssl-dev \
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ```
-
-**Offline machines (git checkout):** create `build/deps/` yourself with
-`include/nlohmann/json.hpp` (from the nlohmann/json v3.11.3 release),
-`gumbo-parser-master/` (extracted from the GitHub master tarball), and
-`Crow-master/` (extracted from the CrowCpp/Crow master tarball), or copy the
-`vendor/` tree from the release zip. The CMake error messages name the exact
-URLs.
 
 Artifacts: `build/minisearch` (CLI + server), `build/minisearch_tests`,
 `build/minisearch_integration_tests`, `build/libminisearch_core.a`.
@@ -159,11 +158,9 @@ pacman -S --needed mingw-w64-ucrt-x86_64-gcc \
   mingw-w64-ucrt-x86_64-curl
 ```
 
-From that terminal, configure and build (use your own project directory if
-it is not under the path below):
+From that terminal, go to your clone of MiniSearch and configure and build:
 
 ```bash
-cd /c/Users/moham/OneDrive/Desktop/MiniSearch-complete
 cmake -G "MinGW Makefiles" -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ```
@@ -310,7 +307,7 @@ MiniSearch/
 ├── tools/                  # generate_corpus.py + the 22-page seed corpus
 ├── tests/                  # unit + integration suites + harness
 ├── docs/                   # architecture.md, algorithms.md, benchmarks.md, images/
-└── vendor/                 # zip only: gumbo + crow + nlohmann/json, offline build
+└── vendor/                 # Gumbo, Crow, and nlohmann/json
 ```
 ⚠️ Before making any pull requests,please question your life decisions,reconsider your entire existence,and make sure you're mentally prepared for the consequences.Proceed at your own risk.
 ## Known limitations

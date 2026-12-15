@@ -5,9 +5,8 @@
 #include <crow.h>
 #include <nlohmann/json.hpp>
 
-#include <netinet/in.h>
-#include <sys/socket.h>
-#include <unistd.h>
+#include <boost/asio/io_context.hpp>
+#include <boost/asio/ip/tcp.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -506,18 +505,14 @@ void SearchAPI::runAsync() {
 bool SearchAPI::waitUntilReady(int timeoutMs) const {
     const auto deadline = std::chrono::steady_clock::now()
                           + std::chrono::milliseconds(timeoutMs);
+    boost::asio::io_context context;
+    const boost::asio::ip::tcp::endpoint endpoint(
+        boost::asio::ip::address_v4::loopback(), static_cast<std::uint16_t>(config_.port));
     while (std::chrono::steady_clock::now() < deadline) {
-        const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
-        if (fd >= 0) {
-            sockaddr_in address{};
-            address.sin_family = AF_INET;
-            address.sin_port = htons(static_cast<std::uint16_t>(config_.port));
-            address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-            const int result =
-                ::connect(fd, reinterpret_cast<sockaddr*>(&address), sizeof(address));
-            ::close(fd);
-            if (result == 0) return true;
-        }
+        boost::asio::ip::tcp::socket socket(context);
+        boost::system::error_code error;
+        socket.connect(endpoint, error);
+        if (!error) return true;
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
     return false;
