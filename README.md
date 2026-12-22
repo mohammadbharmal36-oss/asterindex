@@ -1,4 +1,77 @@
-# MiniSearch
+# MiniSearch 2.0
+
+[Try the live search lab](https://minisearch-bharmal.vercel.app/) · [Compare neural reranking](https://minisearch-bharmal.vercel.app/?q=how+do+spiders+visit+websites&mode=rerank)
+
+Search the same 24 programming and search articles with five ranking methods.
+Try “How do spiders visit websites?” and switch modes. The number beside each
+result is a raw score, meaningful only within that method.
+
+| Mode | How results are ranked |
+| --- | --- |
+| BM25 / TF-IDF | Original C++17 tokenizer, positional index and field-weighted rankers, using a union of matching tokens for natural-language queries |
+| Semantic | Mean-pooled, normalized MiniLM sentence embeddings and exact cosine search with FAISS IndexFlatIP |
+| Hybrid | Reciprocal rank fusion using 1/(60 + rank) across the top 50 from each of BM25 and semantic search |
+| Neural rerank | MS MARCO MiniLM cross-encoder applied to the top 12 hybrid candidates |
+
+The API returns up to 10 articles. A semantic match can be weak even when it
+ranks first. The search lab retrieves documents and does not generate answers.
+The Vercel function builds a read-only in-memory index once per cold start.
+It reads titles and paragraphs from the public top-level HTML fixtures.
+Use the [original C++ application](#original-c-application) below for crawling,
+SQLite persistence, Boolean queries, exact phrases and analytics.
+
+### Run the lab locally
+
+Use Linux, Python 3.12, g++ with C++17 support and curl. From the repository root run
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r api/requirements.txt
+sh v2/build.sh
+python -m unittest v2.test_search
+python -m v2.serve
+```
+
+Open http://127.0.0.1:8090/ or request
+`/api/search?q=python&mode=hybrid`. Valid modes are `tfidf`, `bm25`,
+`dense`, `hybrid` and `rerank`. Queries accept 1–300 characters.
+
+The build downloads checksum-verified quantized ONNX files and tokenizers
+from [Xenova/all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2)
+and [Xenova/ms-marco-MiniLM-L-6-v2](https://huggingface.co/Xenova/ms-marco-MiniLM-L-6-v2).
+Inference runs on CPU with a 256-token limit. No model API keys are required.
+Deploy from the repository root on Vercel using the Other preset and vercel.json.
+
+### BEIR SciFact evaluation
+
+Run from the same virtual environment after building. The evaluation uses
+the full SciFact test split, separate from the demo pages.
+
+```sh
+curl -fL https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip -o /tmp/scifact.zip
+unzip -q /tmp/scifact.zip -d /tmp
+python -m v2.evaluate /tmp/scifact
+```
+
+5,183 documents and 300 judged queries. Single local run on an Intel Xeon
+Platinum 8573C with a two-core CPU quota. Latency includes query inference
+and ranking, excluding startup, indexing, network and serialization.
+Results can vary across hardware and runtime versions.
+
+| Ranking | nDCG@10 | Recall@10 | p95 latency |
+| --- | ---: | ---: | ---: |
+| BM25 | 0.6820 | 0.8116 | 3.23 ms |
+| Semantic | 0.6434 | 0.7933 | 6.46 ms |
+| Hybrid | 0.7040 | 0.8339 | 6.96 ms |
+| Neural rerank | 0.6903 | 0.8243 | 695.59 ms |
+
+Hybrid had the highest nDCG and recall in this run. The cross-encoder
+improved over BM25 but fell short of hybrid while adding substantial latency.
+Hybrid is the default. The test uses scientific claims, so these results
+may not generalize to the programming documentation in the demo.
+
+## Original C++ application
 
 A miniature, fully working web search engine built **from scratch** in C++17:
 a polite web crawler, Gumbo-based HTML extraction, a hand-written
