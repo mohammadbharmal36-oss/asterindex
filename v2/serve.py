@@ -6,6 +6,9 @@ from .search import ROOT
 
 
 class Local(SimpleHTTPRequestHandler):
+    do_POST = handler.do_POST
+    reply = handler.reply
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT.parent / 'public'), **kwargs)
 

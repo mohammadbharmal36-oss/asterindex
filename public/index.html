@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MiniSearch 2.0 · Search lab</title>
+<title>AsterIndex · Search lab</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f7f8f4;color:#172f2b;font:16px/1.5 system-ui,sans-serif}
@@ -30,8 +30,36 @@ article a{font-weight:650;font-size:20px}
 article div{justify-content:space-between}
 article p{margin:8px 0}
 output{display:block;margin:26px 0 14px;font:14px monospace}
+
+.tools,header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tools button{padding:6px;color:#126457}
+dialog{width:min(92vw,620px);border:none;border-radius:18px;padding:26px;color:inherit}
+dialog::backdrop{background:#0c282285}
+dialog h2{margin:0 0 12px}
+dialog input,select{width:100%;padding:12px;border:1px solid #b5c9c2;border-radius:8px;background:white;font:inherit}
+dialog label{display:block;margin:12px 0}
+.close{float:right}
+.primary{background:#164f44;color:white}
+#answer:not(:empty){border:1px solid #b4d1c1;border-radius:14px;padding:20px;background:#eff6ea;margin:18px 0}
+#answer p{color:#17382f}
+#answer a{display:block}
+#pages a{display:block;margin:8px 0;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:1fr auto;gap:12px}
+dd{font-weight:700}
+button:disabled{opacity:.6}
+@media(max-width:560px){header,main{padding:16px}h1{margin-top:12px}.tools{font-size:14px}nav button{font-size:13px;padding:7px}article div{align-items:flex-start}}
 </style>
-<header><b>MiniSearch <span>2.0</span></b><a href="https://github.com/mohammadbharmal36-oss/minisearch">GitHub ↗</a></header>
+<header><b>AsterIndex <span>✳</span></b><div class="tools"><button id="crawl">Crawler</button><button id="metrics">Analytics</button><a href="https://github.com/mohammadbharmal36-oss/minisearch">GitHub ↗</a></div></header>
+<dialog id="crawler"><button class="close">Close</button><h2>Web crawler</h2>
+<p>Follow links on Python 3, MDN or SQLite documentation. Use a direct page URL. Redirects are skipped.</p>
+<label>Start URL<input id="seed" type="url" value="https://docs.python.org/3/tutorial/index.html"></label>
+<label>Page budget<select id="budget"><option>1</option><option selected>3</option><option>5</option></select></label>
+<button id="start" class="primary">Start crawl</button><button id="clear">Clear pages</button>
+<p id="progress" role="status"></p><div id="pages"></div>
+<small>The latest 12 pages stay in this browser and are sent with each search.</small></dialog>
+<dialog id="analytics"><button class="close">Close</button><h2>Search analytics</h2><p>Activity in this browser</p><dl></dl>
+<small>Latency measures the latest 100 searches including network time. Query text is excluded from these metrics.</small>
+<p><button id="reset">Reset counters</button></p></dialog>
 <main>
 <h1>Search the docs.</h1>
 <p>Explore programming and information retrieval. Switch ranking methods to compare the results.</p>
@@ -40,7 +68,7 @@ output{display:block;margin:26px 0 14px;font:14px monospace}
 <small></small>
 <aside>Try a question</aside>
 <output aria-live="polite"></output>
-<section></section>
+<div id="answer" aria-live="polite"></div><section></section>
 </main>
 <script>
 const el = selector => document.querySelector(selector)
@@ -68,13 +96,79 @@ for(const [key,[label]] of Object.entries(modes)){
  button.dataset.key=key
  button.onclick=()=>{select(key);search()}
 }
-for(const question of ['How do spiders visit websites?','How are documents ranked?','C++ containers']){
- add(el('aside'),'button','↗  '+question).onclick=()=>{el('input').value=question;search()}
+for(const question of ['What is an inverted index?','What is Python?','What is BM25?']){
+ add(el('aside'),'button','↗  '+question).onclick=()=>{el('form input').value=question;search()}
 }
+const emptyStats=()=>({searches:0,empty:0,times:[],byMode:{},crawls:0,pages:0,answers:0})
+let docs=JSON.parse(localStorage.getItem('aster.docs')||'[]')
+let stats=JSON.parse(localStorage.getItem('aster.stats')||'null')||emptyStats()
+function save(){
+ localStorage.setItem('aster.stats',JSON.stringify(stats))
+ localStorage.setItem('aster.docs',JSON.stringify(docs))
+}
+function post(data){
+ return fetch('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+}
+function showPages(){
+ el('#pages').replaceChildren()
+ for(const d of docs)add(el('#pages'),'a',d.title).href=d.url
+}
+el('#crawl').onclick=()=>{showPages();el('#crawler').showModal()}
+el('#metrics').onclick=()=>{renderStats();el('#analytics').showModal()}
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.parentNode.close())
+el('#reset').onclick=()=>{stats=emptyStats();save();renderStats()}
+function renderStats(){
+ const dl=el('dl'), t=[...stats.times].sort((a,b)=>a-b)
+ dl.replaceChildren()
+ const rows={'Indexed pages':24+docs.length,'Crawl runs':stats.crawls,'Pages fetched':stats.pages,
+ 'Searches':stats.searches,'No matches':stats.empty,'Cited answers':stats.answers,
+ 'Median latency':t.length?t[Math.floor(t.length/2)]+' ms':'—',
+ 'P95 latency':t.length?t[Math.ceil(t.length*.95)-1]+' ms':'—'}
+ for(const [key,[label]] of Object.entries(modes))rows[label]=stats.byMode[key]||0
+ for(const [key,value] of Object.entries(rows)){add(dl,'dt',key);add(dl,'dd',value)}
+}
+el('#clear').onclick=()=>{docs=[];save();showPages();el('#progress').textContent='Cleared extra pages.';search()}
+el('#start').onclick=async()=>{
+ const info=el('#progress'), start=el('#start')
+ info.textContent='Checking robots.txt and following links…'
+ start.disabled=el('#clear').disabled=true
+ try{
+  const r=await post({action:'crawl',seed:el('#seed').value.trim(),limit:Number(el('#budget').value)})
+  const data=await r.json()
+  if(!r.ok)throw Error(data.error)
+  docs=[...new Map([...data.docs,...docs.filter(d=>!data.docs.some(x=>x.url===d.url))].map(d=>[d.url,d])).values()].slice(0,12)
+  stats.crawls++;stats.pages+=data.docs.length
+  save();showPages()
+  info.textContent=data.docs.length+' fetched · '+data.skipped.length+' skipped · '+data.ms+' ms'
+  if(data.docs.length)search()
+ }catch(e){info.textContent=e.message||'Crawl failed.'}
+ finally{start.disabled=el('#clear').disabled=false}
+}
+async function summarize(q,id,button){
+ button.disabled=true
+ button.textContent='Reading sources… First use may take a moment.'
+ try{
+  const r=await post({action:'answer',q,docs})
+  if(!r.ok)throw Error()
+  const data=await r.json()
+  if(id!==request)return
+  const box=el('#answer')
+  box.replaceChildren()
+  if(!data.answer){add(box,'p','Insufficient evidence for a reliable answer. Try a more specific question.');return}
+  add(box,'strong',data.quoted?'Source excerpt':'AI answer · FLAN-T5')
+  add(box,'p',data.answer)
+  add(box,'a','[1] '+data.source.title+' ↗').href=data.source.url
+  add(box,'small','Check the linked source for context.')
+  stats.answers++;save()
+ }catch{button.disabled=false;button.textContent='Answer unavailable · Retry'}
+}
+
 async function search(){
- const q=el('input').value.trim(), id=++request
+ const q=el('form input').value.trim(), id=++request
  const list=el('section'), status=el('output')
  list.replaceChildren()
+ el('#answer').replaceChildren()
+ const startTime=performance.now()
  el('aside').hidden=!!q
  status.textContent=''
  const params=new URLSearchParams({q,mode})
@@ -82,10 +176,20 @@ async function search(){
  if(!q)return
  status.textContent='Searching…'
  try{
-  const response=await fetch('/api/search?'+params)
+  const response=await post({q,mode,docs})
   if(!response.ok)throw Error()
   const data=await response.json()
   if(id!==request)return
+  stats.searches++
+  stats.times=[...stats.times.slice(-99),Math.round(performance.now()-startTime)]
+  stats.byMode[mode]=(stats.byMode[mode]||0)+1
+  if(!data.results.length)stats.empty++
+  save()
+  if(data.results.length){
+   const ask=add(el('#answer'),'button','✳ Generate cited answer')
+   ask.className='primary'
+   ask.onclick=()=>summarize(q,id,ask)
+  }
   status.textContent=data.results.length+' shown · '+data.count+' documents indexed · '+data.ms+' ms'
   if(!data.results.length)status.textContent+=' · Try semantic search'
   for(const item of data.results){
@@ -101,7 +205,7 @@ async function search(){
 el('form').onsubmit=e=>{e.preventDefault();search()}
 const params=new URLSearchParams(location.search)
 select(Object.hasOwn(modes,params.get('mode'))?params.get('mode'):'hybrid')
-el('input').value=params.get('q')||''
-if(el('input').value)search()
+el('form input').value=params.get('q')||''
+if(el('form input').value)search()
 </script>
 </html>

@@ -1,5 +1,6 @@
 import ctypes as ct
 import html
+import weakref
 import re
 from pathlib import Path
 from time import perf_counter
@@ -56,20 +57,25 @@ def fuse(*lists):
 
 
 class Engine:
-    """One immutable collection per process, shared by all requests."""
-    def __init__(self, docs):
+    """Each collection owns its native index. Share models and cached base vectors."""
+    def __init__(self, docs, base=None):
         self.docs = docs
         self.texts = [d['title'] + ' ' + d['text'] for d in docs]
         self.lib = ct.CDLL(str(ROOT / 'core.so'))
-        self.lib.add.argtypes = [ct.c_int, ct.c_char_p, ct.c_char_p]
-        self.lib.scores.argtypes = [ct.c_char_p, ct.c_int, np.ctypeslib.ndpointer(np.float64)]
+        self.lib.create_index.restype = ct.c_void_p
+        self.lib.free_index.argtypes = [ct.c_void_p]
+        self.lib.free_index.restype = None
+        self.handle = self.lib.create_index()
+        weakref.finalize(self, self.lib.free_index, self.handle)
+        self.lib.add.argtypes = [ct.c_void_p, ct.c_int, ct.c_char_p, ct.c_char_p]
+        self.lib.scores.argtypes = [ct.c_void_p, ct.c_char_p, ct.c_int, np.ctypeslib.ndpointer(np.float64)]
         self.lib.add.restype = self.lib.scores.restype = None
         for i, d in enumerate(docs):
-            self.lib.add(i, d['title'].encode(), d['text'].encode())
-        self.encoder = Model('dense')
-        self.ranker = Model('rank')
-        self.index = faiss.IndexFlatIP(384)
-        for i in range(0, len(docs), 16):
+            self.lib.add(self.handle, i, d['title'].encode(), d['text'].encode())
+        self.encoder = base.encoder if base else Model('dense')
+        self.ranker = base.ranker if base else Model('rank')
+        self.index = faiss.clone_index(base.index) if base else faiss.IndexFlatIP(384)
+        for i in range(len(base.docs) if base else 0, len(docs), 16):
             self.index.add(self.encoder(self.texts[i:i+16]))
 
     def search(self, q, mode):
@@ -78,7 +84,7 @@ class Engine:
             raise ValueError('Choose a search mode and enter 1–300 characters.')
         if mode != 'dense':
             a = np.zeros(len(self.docs))
-            self.lib.scores(q.encode(), mode == 'tfidf', a)
+            self.lib.scores(self.handle, q.encode(), mode == 'tfidf', a)
             hits = [(int(i), float(a[i])) for i in np.argsort(-a, kind='stable')[:50] if a[i] > 0]
         if mode not in ('bm25', 'tfidf'):
             scores, ids = self.index.search(self.encoder([q]), min(50, len(self.docs)))
