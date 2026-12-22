@@ -1,0 +1,10 @@
+{
+  "buildCommand": "sh v2/build.sh",
+  "outputDirectory": "public",
+  "functions": {
+    "api/search.py": {
+      "includeFiles": "{v2/**,public/corpus/**}",
+      "maxDuration": 60
+    }
+  }
+}

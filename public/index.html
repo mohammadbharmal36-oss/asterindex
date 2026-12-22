@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniSearch 2.0 · Search lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8f4;color:#172f2b;font:16px/1.5 system-ui,sans-serif}
+header,main{max-width:900px;margin:auto;padding:24px}
+header,form,nav,article div{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;border-bottom:1px solid #d5ded8}
+b{letter-spacing:-.7px;font-size:21px}
+b span{background:#cdf366;padding:2px 7px;border-radius:6px;font:14px monospace}
+a{color:#126457;text-underline-offset:4px}
+h1{font-size:clamp(36px,6vw,60px);line-height:1.08;letter-spacing:-.05em;margin:32px 0 16px}
+p,small,output{color:#50665f}
+form{margin-top:26px;background:white;padding:7px;border:1px solid #aabfb6;border-radius:15px;box-shadow:0 5px 15px #163f3010}
+form:focus-within{outline:2px solid #25816c}
+input,button{font:inherit;border:0;background:none;color:inherit;padding:10px 15px;min-width:0}
+input{flex:1;outline:none}
+button{cursor:pointer;border-radius:9px;font-weight:550}
+form button,button[aria-pressed=true]{background:#164f44;color:white}
+nav{flex-wrap:wrap;gap:4px;margin:16px 0 6px}
+nav button{padding:7px 11px;font-size:14px}
+button:hover{box-shadow:inset 0 0 0 1px #74a295}
+aside{margin:36px 0}
+aside button{display:block;text-align:left;padding-left:0;color:#126457}
+article{border-top:1px solid #d5ded8;padding:20px 0}
+article a{font-weight:650;font-size:20px}
+article div{justify-content:space-between}
+article p{margin:8px 0}
+output{display:block;margin:26px 0 14px;font:14px monospace}
+</style>
+<header><b>MiniSearch <span>2.0</span></b><a href="https://github.com/mohammadbharmal36-oss/minisearch">GitHub ↗</a></header>
+<main>
+<h1>Search the docs.</h1>
+<p>Explore programming and information retrieval. Switch ranking methods to compare the results.</p>
+<form><input type="search" required maxlength="300" aria-label="Query" placeholder="How do web crawlers work?"><button>Search</button></form>
+<nav aria-label="Ranking method"></nav>
+<small></small>
+<aside>Try a question</aside>
+<output aria-live="polite"></output>
+<section></section>
+</main>
+<script>
+const el = selector => document.querySelector(selector)
+const modes = {
+ hybrid:['Hybrid','Combine BM25 and semantic results with reciprocal rank fusion.'],
+ rerank:['Neural rerank','Score the top 12 hybrid matches with a MiniLM cross-encoder.'],
+ dense:['Semantic','Find similar meanings with MiniLM embeddings and FAISS.'],
+ bm25:['BM25','Match keywords with length normalization and term saturation.'],
+ tfidf:['TF-IDF','Weight keywords by frequency and rarity.']
+}
+let mode='hybrid', request=0
+function add(parent,tag,text){
+ const node=document.createElement(tag)
+ node.textContent=text
+ parent.append(node)
+ return node
+}
+function select(key){
+ mode=key
+ for(const button of el('nav').children) button.setAttribute('aria-pressed',button.dataset.key===key)
+ el('small').textContent=modes[key][1]
+}
+for(const [key,[label]] of Object.entries(modes)){
+ const button=add(el('nav'),'button',label)
+ button.dataset.key=key
+ button.onclick=()=>{select(key);search()}
+}
+for(const question of ['How do spiders visit websites?','How are documents ranked?','C++ containers']){
+ add(el('aside'),'button','↗  '+question).onclick=()=>{el('input').value=question;search()}
+}
+async function search(){
+ const q=el('input').value.trim(), id=++request
+ const list=el('section'), status=el('output')
+ list.replaceChildren()
+ el('aside').hidden=!!q
+ status.textContent=''
+ const params=new URLSearchParams({q,mode})
+ history.replaceState(null,'','?'+params)
+ if(!q)return
+ status.textContent='Searching…'
+ try{
+  const response=await fetch('/api/search?'+params)
+  if(!response.ok)throw Error()
+  const data=await response.json()
+  if(id!==request)return
+  status.textContent=data.results.length+' shown · '+data.count+' documents indexed · '+data.ms+' ms'
+  if(!data.results.length)status.textContent+=' · Try semantic search'
+  for(const item of data.results){
+   const article=add(list,'article',''), row=add(article,'div','')
+   add(row,'a',item.title).href=item.url
+   add(row,'code',item.score.toFixed(4))
+   add(article,'p',item.text.slice(0,240)+(item.text.length>240?'…':''))
+  }
+ }catch{
+  if(id===request)status.textContent='Search unavailable. Please try again.'
+ }
+}
+el('form').onsubmit=e=>{e.preventDefault();search()}
+const params=new URLSearchParams(location.search)
+select(Object.hasOwn(modes,params.get('mode'))?params.get('mode'):'hybrid')
+el('input').value=params.get('q')||''
+if(el('input').value)search()
+</script>
+</html>

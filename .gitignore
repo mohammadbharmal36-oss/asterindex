@@ -1,2 +1,8 @@
 /build/
 /data/
+
+__pycache__/
+v2/models/
+v2/core.so
+public/corpus/
+.venv/
