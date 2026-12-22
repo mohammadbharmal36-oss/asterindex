@@ -1,6 +1,6 @@
 #pragma once
 
-// MiniSearch - hand-written BM25 ranking (spec module 6).
+// AsterIndex - hand-written BM25 ranking (spec module 6).
 //
 //   IDF_bm25(t) = ln( 1 + (N - df + 0.5) / (df + 0.5) )
 //   score(t,D)  = IDF * f(t,D) * (k1 + 1) /
@@ -12,7 +12,7 @@
 
 #include "ranking/Ranker.h"
 
-namespace minisearch {
+namespace asterindex {
 
 class BM25Ranker : public Ranker {
 public:
@@ -34,4 +34,4 @@ private:
     FieldWeights weights_;
 };
 
-} // namespace minisearch
+} // namespace asterindex

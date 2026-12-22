@@ -1,6 +1,6 @@
 #pragma once
 
-// MiniSearch - text-processing pipeline (spec module 3).
+// AsterIndex - text-processing pipeline (spec module 3).
 //
 // Turns raw field text (title / headings / body) and raw queries into
 // normalized, ordered tokens ready for the inverted index.
@@ -32,7 +32,7 @@
 #include <utility>
 #include <vector>
 
-namespace minisearch {
+namespace asterindex {
 
 enum class Field : std::uint8_t {
     Title = 0,
@@ -130,4 +130,4 @@ private:
     TextProcessorConfig config_;
 };
 
-} // namespace minisearch
+} // namespace asterindex

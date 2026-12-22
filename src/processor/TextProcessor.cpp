@@ -4,7 +4,7 @@
 #include <cctype>
 #include <cstddef>
 
-namespace minisearch {
+namespace asterindex {
 
 namespace {
 
@@ -357,4 +357,4 @@ std::string TextProcessor::stem(const std::string& term) const {
     return t;
 }
 
-} // namespace minisearch
+} // namespace asterindex

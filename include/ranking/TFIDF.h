@@ -1,6 +1,6 @@
 #pragma once
 
-// MiniSearch - hand-written TF-IDF ranking (spec module 5).
+// AsterIndex - hand-written TF-IDF ranking (spec module 5).
 //
 //   TF(t,d)   = weighted_tf(t,d) / weighted_length(d)
 //   IDF(t)    = ln((N + 1) / (df + 1)) + 1     (smoothed; always > 0)
@@ -12,7 +12,7 @@
 
 #include "ranking/Ranker.h"
 
-namespace minisearch {
+namespace asterindex {
 
 class TFIDFRanker : public Ranker {
 public:
@@ -30,4 +30,4 @@ private:
     FieldWeights weights_;
 };
 
-} // namespace minisearch
+} // namespace asterindex

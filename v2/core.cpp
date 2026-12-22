@@ -1,7 +1,7 @@
 #include "ranking/BM25.h"
 #include "ranking/TFIDF.h"
 #include <set>
-using namespace minisearch;
+using namespace asterindex;
 
 namespace {
 TextProcessor processor;

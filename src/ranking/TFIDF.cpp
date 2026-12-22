@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace minisearch {
+namespace asterindex {
 
 TFIDFRanker::TFIDFRanker(FieldWeights weights) : weights_(weights) {}
 
@@ -22,4 +22,4 @@ double TFIDFRanker::scoreTerm(const std::string& /*term*/, const PostingList& li
     return tf * idf(stats.totalDocs, list.df());
 }
 
-} // namespace minisearch
+} // namespace asterindex

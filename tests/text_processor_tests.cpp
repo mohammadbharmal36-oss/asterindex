@@ -11,9 +11,9 @@
 
 namespace {
 
-using minisearch::Field;
-using minisearch::TextProcessor;
-using minisearch::TextProcessorConfig;
+using asterindex::Field;
+using asterindex::TextProcessor;
+using asterindex::TextProcessorConfig;
 
 std::vector<std::string> termsOf(const TextProcessor& processor, const std::string& text) {
     std::vector<std::string> terms;
@@ -32,7 +32,7 @@ std::string join(const std::vector<std::string>& terms) {
     return out;
 }
 
-std::string joinTerms(const std::vector<minisearch::Token>& tokens) {
+std::string joinTerms(const std::vector<asterindex::Token>& tokens) {
     std::string out;
     for (const auto& token : tokens) {
         if (!out.empty()) out += ' ';
@@ -41,7 +41,7 @@ std::string joinTerms(const std::vector<minisearch::Token>& tokens) {
     return out;
 }
 
-std::string joinPositions(const std::vector<minisearch::Token>& tokens) {
+std::string joinPositions(const std::vector<asterindex::Token>& tokens) {
     std::string out;
     for (const auto& token : tokens) {
         if (!out.empty()) out += ',';
@@ -254,7 +254,7 @@ MINI_TEST(stopword_list_is_accessible) {
 MINI_TEST(analyze_tokenizes_fields_separately) {
     const TextProcessor processor;
 
-    minisearch::Document doc;
+    asterindex::Document doc;
     doc.title = "C++ Programming";
     doc.headings = {"Overview"};
     doc.content = "C++ is fun";
@@ -280,7 +280,7 @@ MINI_TEST(analyze_tokenizes_fields_separately) {
 MINI_TEST(analyze_tokenizes_each_heading_separately) {
     const TextProcessor processor;
 
-    minisearch::Document doc;
+    asterindex::Document doc;
     doc.headings = {"Getting Started", "Advanced Usage"};
 
     const auto analyzed = processor.analyze(doc);

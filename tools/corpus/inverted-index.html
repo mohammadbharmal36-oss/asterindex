@@ -13,9 +13,9 @@
 <p>Because posting lists are sorted by document id, Boolean operations become cheap two-pointer merges: intersection for AND, union for OR, and subtraction for NOT.</p>
 <h2>Positions enable phrases</h2>
 <p>Storing the position of every occurrence makes exact phrase search possible. To match the phrase competitive programming, the engine checks whether the two terms appear in adjacent positions in the correct order within the same field of a document.</p>
-<p>MiniSearch stores a virtual position stream per document that spans title, headings and body, with deliberate gaps at field boundaries so a phrase can never falsely match across two different fields.</p>
+<p>AsterIndex stores a virtual position stream per document that spans title, headings and body, with deliberate gaps at field boundaries so a phrase can never falsely match across two different fields.</p>
 <h2>Complexity</h2>
-<p>Looking up one term costs one hash lookup plus a scan of its posting list: proportional to the number of documents containing the term, not to the total collection size. Brute-force scanning instead touches every document for every query; the benchmark command in MiniSearch measures the difference on real data.</p>
+<p>Looking up one term costs one hash lookup plus a scan of its posting list: proportional to the number of documents containing the term, not to the total collection size. Brute-force scanning instead touches every document for every query.</p>
 <h2>See also</h2>
 <ul>
 <li><a href="tf-idf.html">TF-IDF ranking</a></li>

@@ -1,6 +1,6 @@
 #pragma once
 
-// MiniSearch - ranking strategy interface (spec modules 5 and 6).
+// AsterIndex - ranking strategy interface (spec modules 5 and 6).
 //
 // TF-IDF and BM25 are interchangeable strategies behind this interface:
 // the query processor produces candidate documents, the engine asks a
@@ -12,10 +12,10 @@
 
 #include <string>
 
-namespace minisearch {
+namespace asterindex {
 
 // Configurable per-field importance (spec's initial values; not universal
-// optima - exposed via config.json).
+// optima).
 struct FieldWeights {
     double title = 3.0;
     double heading = 2.0;
@@ -49,4 +49,4 @@ public:
     virtual const char* name() const = 0;
 };
 
-} // namespace minisearch
+} // namespace asterindex

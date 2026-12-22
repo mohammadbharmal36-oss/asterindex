@@ -1,6 +1,6 @@
 #pragma once
 
-// MiniSearch - hand-built inverted index (spec module 4).
+// AsterIndex - hand-built inverted index (spec module 4).
 //
 // Maps TERM -> sorted posting list of the documents containing it.
 // Every posting stores per-field term frequencies plus the term's
@@ -26,7 +26,7 @@
 #include <utility>
 #include <vector>
 
-namespace minisearch {
+namespace asterindex {
 
 // Per-document index metadata (kept small; URLs/titles live in SQLite).
 struct DocMeta {
@@ -92,7 +92,7 @@ public:
     // Find a specific posting; null when absent.
     const Posting* findPosting(const std::string& term, DocumentId doc) const;
 
-    // Vocabulary search for the suggestion endpoint.
+    // Vocabulary prefix lookup.
     std::vector<std::pair<std::string, std::uint32_t>> termsWithPrefix(
         const std::string& prefix, std::size_t limit) const;
 
@@ -109,12 +109,6 @@ public:
 
     std::vector<DocumentId> allDocumentIds() const;
 
-    // Replaces the whole index state; used by StorageManager when loading
-    // a serialized index file (stats are provided by the loader).
-    void restore(std::unordered_map<std::string, PostingList> terms,
-                 std::unordered_map<DocumentId, DocMeta> docs,
-                 std::size_t totalPostings, std::uint64_t tokenSum);
-
     // Read-only vocabulary access (serialization, benchmarks, tests).
     const std::unordered_map<std::string, PostingList>& termMap() const noexcept { return terms_; }
     const std::unordered_map<DocumentId, DocMeta>& documentMap() const noexcept { return docs_; }
@@ -130,4 +124,4 @@ private:
     std::uint64_t tokenSum_ = 0;
 };
 
-} // namespace minisearch
+} // namespace asterindex

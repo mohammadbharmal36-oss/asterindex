@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace minisearch {
+namespace asterindex {
 
 BM25Ranker::BM25Ranker(double k1, double b, FieldWeights weights)
     : k1_(k1), b_(b), weights_(weights) {}
@@ -30,4 +30,4 @@ double BM25Ranker::scoreTerm(const std::string& /*term*/, const PostingList& lis
     return idf(stats.totalDocs, list.df()) * (f * (k1_ + 1.0)) / denominator;
 }
 
-} // namespace minisearch
+} // namespace asterindex

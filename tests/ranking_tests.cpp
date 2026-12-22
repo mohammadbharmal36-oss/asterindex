@@ -13,15 +13,15 @@
 
 namespace {
 
-using minisearch::BM25Ranker;
-using minisearch::CollectionStats;
-using minisearch::Document;
-using minisearch::FieldWeights;
-using minisearch::InvertedIndex;
-using minisearch::Posting;
-using minisearch::PostingList;
-using minisearch::TextProcessor;
-using minisearch::TFIDFRanker;
+using asterindex::BM25Ranker;
+using asterindex::CollectionStats;
+using asterindex::Document;
+using asterindex::FieldWeights;
+using asterindex::InvertedIndex;
+using asterindex::Posting;
+using asterindex::PostingList;
+using asterindex::TextProcessor;
+using asterindex::TFIDFRanker;
 
 const TextProcessor processor;
 
@@ -49,9 +49,9 @@ struct Fixture {
     }
 };
 
-double scoreOf(const minisearch::Ranker& ranker, const InvertedIndex& index,
+double scoreOf(const asterindex::Ranker& ranker, const InvertedIndex& index,
                const CollectionStats& stats, const std::string& term,
-               minisearch::DocumentId doc) {
+               asterindex::DocumentId doc) {
     const auto* list = index.findTerm(term);
     const auto* posting = index.findPosting(term, doc);
     const auto* meta = index.findDocument(doc);
@@ -76,7 +76,7 @@ MINI_TEST(ranker_scores_zero_tf_posting_as_zero) {
     const BM25Ranker bm25;
     const PostingList list;
     const Posting posting;  // all tf = 0
-    const minisearch::DocMeta meta;
+    const asterindex::DocMeta meta;
     const CollectionStats stats{2, 6.0};
     MINI_EXPECT_NEAR(tfidf.scoreTerm("x", list, posting, meta, stats), 0.0, 1e-12);
     MINI_EXPECT_NEAR(bm25.scoreTerm("x", list, posting, meta, stats), 0.0, 1e-12);
@@ -223,7 +223,7 @@ MINI_TEST(empty_document_scores_zero_without_crashing) {
     const BM25Ranker bm25;
     const PostingList list;
     const Posting posting;
-    const minisearch::DocMeta meta;  // all lengths zero
+    const asterindex::DocMeta meta;  // all lengths zero
     const CollectionStats stats{1, 0.0};
     MINI_EXPECT_NEAR(tfidf.scoreTerm("x", list, posting, meta, stats), 0.0, 1e-12);
     MINI_EXPECT_NEAR(bm25.scoreTerm("x", list, posting, meta, stats), 0.0, 1e-12);

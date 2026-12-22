@@ -9,11 +9,11 @@
 
 namespace {
 
-using minisearch::AnalyzedDocument;
-using minisearch::Document;
-using minisearch::DocumentId;
-using minisearch::InvertedIndex;
-using minisearch::TextProcessor;
+using asterindex::AnalyzedDocument;
+using asterindex::Document;
+using asterindex::DocumentId;
+using asterindex::InvertedIndex;
+using asterindex::TextProcessor;
 
 const TextProcessor processor;
 
@@ -191,9 +191,9 @@ MINI_TEST(field_frequencies_and_virtual_positions) {
     MINI_EXPECT_EQ(meta->headingStartVirtual(), 3u);  // gap after title
     MINI_EXPECT_EQ(meta->headingEndVirtual(), 7u);
     MINI_EXPECT_EQ(meta->bodyStartVirtual(), 7u);     // gap after last heading included
-    MINI_EXPECT_TRUE(meta->classifyPosition(1) == minisearch::Field::Title);
-    MINI_EXPECT_TRUE(meta->classifyPosition(3) == minisearch::Field::Heading);
-    MINI_EXPECT_TRUE(meta->classifyPosition(9) == minisearch::Field::Body);
+    MINI_EXPECT_TRUE(meta->classifyPosition(1) == asterindex::Field::Title);
+    MINI_EXPECT_TRUE(meta->classifyPosition(3) == asterindex::Field::Heading);
+    MINI_EXPECT_TRUE(meta->classifyPosition(9) == asterindex::Field::Body);
 }
 
 MINI_TEST(heading_positions_include_boundary_gaps) {

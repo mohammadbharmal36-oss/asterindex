@@ -1,6 +1,6 @@
 #pragma once
 
-// Minimal dependency-free test harness for MiniSearch.
+// Minimal dependency-free test harness for AsterIndex.
 //
 // Rationale (spec section 12 says "use a testing framework such as
 // GoogleTest if appropriate"): phase 1 keeps the build free of external
@@ -98,10 +98,10 @@ inline int runAll(const char* suiteName) {
 } // namespace minitest
 
 #define MINI_TEST(name)                                                     \
-    static void minisearch_test_##name();                                   \
+    static void asterindex_test_##name();                                   \
     [[maybe_unused]] static const ::minitest::Registrar                     \
-        minisearch_test_registrar_##name(#name, minisearch_test_##name);    \
-    static void minisearch_test_##name()
+        asterindex_test_registrar_##name(#name, asterindex_test_##name);    \
+    static void asterindex_test_##name()
 
 #define MINI_EXPECT_TRUE(expression)                                        \
     do {                                                                    \

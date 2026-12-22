@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace minisearch {
+namespace asterindex {
 
 namespace {
 
@@ -157,14 +157,6 @@ std::vector<DocumentId> InvertedIndex::allDocumentIds() const {
     return ids;
 }
 
-void InvertedIndex::restore(std::unordered_map<std::string, PostingList> terms,
-                            std::unordered_map<DocumentId, DocMeta> docs,
-                            std::size_t totalPostings, std::uint64_t tokenSum) {
-    terms_ = std::move(terms);
-    docs_ = std::move(docs);
-    totalPostings_ = totalPostings;
-    tokenSum_ = tokenSum;
-}
 
 void InvertedIndex::clear() noexcept {
     terms_.clear();
@@ -173,4 +165,4 @@ void InvertedIndex::clear() noexcept {
     tokenSum_ = 0;
 }
 
-} // namespace minisearch
+} // namespace asterindex

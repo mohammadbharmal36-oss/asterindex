@@ -1,6 +1,6 @@
 #include "ranking/Ranker.h"
 
-namespace minisearch {
+namespace asterindex {
 
 double weightedTermFrequency(const Posting& posting, const FieldWeights& weights) {
     return weights.title * static_cast<double>(posting.tf_title)
@@ -14,4 +14,4 @@ double weightedDocumentLength(const DocMeta& meta, const FieldWeights& weights) 
          + weights.body * static_cast<double>(meta.body_len);
 }
 
-} // namespace minisearch
+} // namespace asterindex
