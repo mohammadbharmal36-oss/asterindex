@@ -88,3 +88,14 @@ Hybrid had the highest nDCG and recall in this run. The cross-encoder
 improved over BM25 but fell short of hybrid while adding substantial latency.
 Hybrid is the default. The test uses scientific claims, so these results
 may not generalize to the programming documentation in the demo.
+
+## Test the C++ search core independently
+
+From the repository root, run the native tests for text processing, indexing and ranking without downloading any models or installing Python packages.
+
+```sh
+g++ -std=c++17 -Iinclude tests/*.cpp src/*/*.cpp -o /tmp/aster-tests
+/tmp/aster-tests
+```
+
+Check the final line for zero failures. The [native tests](tests/) cover the C++ core. Use the Python tests in [Run the lab locally](#run-the-lab-locally) to check the search service as well.
